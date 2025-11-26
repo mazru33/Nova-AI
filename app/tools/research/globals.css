@@ -1,0 +1,17 @@
+/* Particle-like background effect for Research Tool */
+body {
+  background: radial-gradient(circle at top, #010a20, #03030c 60%, #020408);
+  color: white;
+  font-family: "Roboto", sans-serif;
+}
+
+textarea {
+  font-family: monospace;
+  font-size: 16px;
+}
+
+pre {
+  font-family: monospace;
+  font-size: 15px;
+  line-height: 1.5;
+}

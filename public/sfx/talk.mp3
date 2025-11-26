@@ -1,0 +1,19 @@
+function speak(text) {
+  const utter = new SpeechSynthesisUtterance(text);
+
+  // صوت أنثى مستقبلية
+  utter.voice = speechSynthesis.getVoices().find(v =>
+    v.name.includes("Female") || v.name.includes("Jenny") || v.lang === "en-US"
+  );
+
+  utter.pitch = 1.3;        // نبرة أعلى (مستقبلي)
+  utter.rate = 0.96;        // سرعة محسّنة
+  utter.volume = 1;         // أعلى صوت
+
+  // مؤثر صوتي بسيط
+  const audio = new Audio("/sfx/talk.mp3");
+  audio.volume = 0.3;
+  audio.play();
+
+  speechSynthesis.speak(utter);
+}

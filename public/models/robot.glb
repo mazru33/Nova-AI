@@ -1,0 +1,18 @@
+import { Canvas } from "@react-three/fiber";
+import { OrbitControls, Stage, useGLTF } from "@react-three/drei";
+
+function RobotModel() {
+  const gltf = useGLTF("/models/robot.glb");
+  return <primitive object={gltf.scene} scale={0.7} />;
+}
+
+export default function RobotScene() {
+  return (
+    <Canvas camera={{ position: [0, 1, 3], fov: 50 }}>
+      <Stage environment="city" intensity={0.6}>
+        <RobotModel />
+      </Stage>
+      <OrbitControls enableZoom={false} />
+    </Canvas>
+  );
+}
