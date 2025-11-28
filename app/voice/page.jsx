@@ -24,43 +24,9 @@ export default function VoiceAI() {
     setStars(arr);
   }, []);
 
-  // إرسال رسالة
-  async function sendMessage(e) {
-    e?.preventDefault();
-    if (!input.trim()) return;
-
-    const userMessage = input;
-    setMessages((m) => [...m, { role: "user", text: userMessage }]);
-    setInput("");
-
-    // مؤقت مؤثرات كلام AI
-    setMessages((m) => [...m, { role: "assistant", text: "..." }]);
-
-    try {
-      // طلب الدردشة من الـ API الخاص بك
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: userMessage, mode: "voice" }),
-      });
-      const data = await res.json();
-      const reply = data.reply || "Sorry, no response.";
-
-      // إزالة المؤقت وإضافة الرد الحقيقي
-      setMessages((m) => [...m.slice(0, -1), { role: "assistant", text: reply }]);
-
-      // تشغيل الصوت من ElevenLabs
-      speak(reply);
-    } catch (err) {
-      console.error(err);
-      setMessages((m) => [
-        ...m.slice(0, -1),
-        { role: "assistant", text: "Server Error: Could not reach AI." },
-      ]);
-    }
-  }
-
-  // دالة تشغيل الصوت من ElevenLabs API
+  // =========================
+  // دالة تشغيل الصوت (السليمة)
+  // =========================
   async function speak(text) {
     try {
       const res = await fetch("/api/voice", {
@@ -68,6 +34,12 @@ export default function VoiceAI() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
       });
+
+      if (!res.ok) {
+        console.error("Voice Error:", await res.text());
+        return;
+      }
+
       const audioData = await res.arrayBuffer();
       const blob = new Blob([audioData], { type: "audio/mpeg" });
       const url = URL.createObjectURL(blob);
@@ -75,12 +47,13 @@ export default function VoiceAI() {
       const audio = new Audio(url);
       audio.play();
 
-      // optional: تأثير صغير أثناء الكلام
+      // تأثير الإضاءة أثناء الكلام
       audio.addEventListener("play", () => {
         document.querySelectorAll(".assistant-bubble").forEach((b) => {
           b.style.boxShadow = "0 0 20px #ff00aa, 0 0 40px #ff00aa";
         });
       });
+
       audio.addEventListener("ended", () => {
         document.querySelectorAll(".assistant-bubble").forEach((b) => {
           b.style.boxShadow = "none";
@@ -91,9 +64,50 @@ export default function VoiceAI() {
     }
   }
 
-  // تمرير الشاشة لأسفل عند كل رسالة جديدة
+  // إرسال رسالة
+  async function sendMessage(e) {
+    e?.preventDefault();
+    if (!input.trim()) return;
+
+    const userMessage = input;
+    setMessages((m) => [...m, { role: "user", text: userMessage }]);
+    setInput("");
+
+    // مؤقت "..."
+    setMessages((m) => [...m, { role: "assistant", text: "..." }]);
+
+    try {
+      // طلب الدردشة من API
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: userMessage, mode: "voice" }),
+      });
+
+      const data = await res.json();
+      const reply = data.reply || "Sorry, no response.";
+
+      // إزالة "..." وإضافة الرد الحقيقي
+      setMessages((m) => [...m.slice(0, -1), { role: "assistant", text: reply }]);
+
+      // تشغيل الصوت هنا (الدالة الصحيحة)
+      speak(reply);
+
+    } catch (err) {
+      console.error(err);
+      setMessages((m) => [
+        ...m.slice(0, -1),
+        { role: "assistant", text: "Server Error: Could not reach AI." },
+      ]);
+    }
+  }
+
+  // تمرير الشاشة لأسفل عند وصول رسالة جديدة
   useEffect(() => {
-    chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight, behavior: "smooth" });
+    chatRef.current?.scrollTo({
+      top: chatRef.current.scrollHeight,
+      behavior: "smooth",
+    });
   }, [messages]);
 
   return (
@@ -118,7 +132,11 @@ export default function VoiceAI() {
           {messages.map((m, i) => (
             <motion.div
               key={i}
-              className={`chat-bubble ${m.role === "assistant" ? "assistant-bubble" : "user-bubble"}`}
+              className={`chat-bubble ${
+                m.role === "assistant"
+                  ? "assistant-bubble"
+                  : "user-bubble"
+              }`}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
@@ -140,11 +158,15 @@ export default function VoiceAI() {
           <button type="submit" className="send-btn">Send</button>
         </form>
 
-        <button className="back-btn" onClick={() => window.location.href = "/"}>
+        <button
+          className="back-btn"
+          onClick={() => (window.location.href = "/")}
+        >
           Back to Nova AI
         </button>
       </div>
 
+      {/* CSS */}
       <style jsx>{`
         .voice-ai-screen {
           position: relative;
@@ -161,8 +183,14 @@ export default function VoiceAI() {
           animation: twinkle 3s infinite alternate;
         }
         @keyframes twinkle {
-          from { opacity: 0.3; transform: scale(0.5);}
-          to { opacity: 1; transform: scale(1);}
+          from {
+            opacity: 0.3;
+            transform: scale(0.5);
+          }
+          to {
+            opacity: 1;
+            transform: scale(1);
+          }
         }
         .chat-container {
           max-width: 600px;
@@ -175,7 +203,7 @@ export default function VoiceAI() {
           overflow-y: auto;
           margin-bottom: 10px;
           padding: 10px;
-          background: rgba(255,255,255,0.05);
+          background: rgba(255, 255, 255, 0.05);
           border-radius: 15px;
         }
         .chat-bubble {
@@ -205,10 +233,12 @@ export default function VoiceAI() {
           padding: 10px;
           border-radius: 15px;
           border: none;
-          background: rgba(255,255,255,0.05);
+          background: rgba(255, 255, 255, 0.05);
           color: white;
         }
-        .text-input:focus { outline: none; }
+        .text-input:focus {
+          outline: none;
+        }
         .send-btn {
           padding: 10px 20px;
           border-radius: 15px;
